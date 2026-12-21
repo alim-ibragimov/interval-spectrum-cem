@@ -1,0 +1,93 @@
+{
+ "Ex6_Deif_3x3": {
+  "CEM": {
+   "Re_min": -3.3923,
+   "Re_max": 5.694,
+   "Im_max": 2.8346
+  },
+  "CEM_time_s": 0.35,
+  "CEM_evals": 23256,
+  "uniform_MC_same_budget": {
+   "Re_min": -2.912,
+   "Re_max": 5.1837,
+   "Im_max": 2.6854
+  },
+  "all_vertices": {
+   "Re_min": -3.3923,
+   "Re_max": 5.694,
+   "Im_max": 2.8346
+  },
+  "n_vertices": 128,
+  "vertices_time_s": 0.0,
+  "Rohn": [
+   -3.9238,
+   6.494,
+   -5.0822,
+   5.0822
+  ],
+  "Hladik_Hertz": [
+   -3.8212,
+   5.7378,
+   -4.75,
+   4.75
+  ],
+  "CEM+polish": {
+   "Re_min": -3.3923,
+   "Re_max": 5.694,
+   "Im_max": 2.8794
+  },
+  "Mizukoshi2026_CIO": {
+   "Re": [
+    -3.3923,
+    "5.3976 / 5.69399 (в тексте статьи два разных значения)"
+   ],
+   "Im_max": 2.8793
+  }
+ },
+ "Ex7_5x5": {
+  "CEM": {
+   "Re_min": -17.5116,
+   "Re_max": 23.6143,
+   "Im_max": 17.5044
+  },
+  "CEM_time_s": 0.16,
+  "CEM_evals": 23270,
+  "uniform_MC_same_budget": {
+   "Re_min": -16.9485,
+   "Re_max": 22.7479,
+   "Im_max": 16.9088
+  },
+  "all_vertices": {
+   "Re_min": -17.5116,
+   "Re_max": 23.6143,
+   "Im_max": 17.5044
+  },
+  "n_vertices": 33554432,
+  "vertices_time_s": 191.3,
+  "Rohn": [
+   -22.104,
+   35.4999,
+   -24.713,
+   24.713
+  ],
+  "Hladik_Hertz": [
+   -21.1104,
+   35.2078,
+   -24.2717,
+   24.2717
+  ],
+  "CEM+polish": {
+   "Re_min": -17.5116,
+   "Re_max": 23.6143,
+   "Im_max": 17.5044
+  },
+  "Mizukoshi2026_CIO": {
+   "Re": [
+    -17.5116,
+    23.6143
+   ],
+   "Im_max": 17.5044,
+   "time_per_bound_s": "KNITRO 5.6–8.1; BARON 129.7–192.7"
+  }
+ }
+}

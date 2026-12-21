@@ -1,0 +1,74 @@
+[
+ {
+  "example": "Пример A (4×4; Wang–Michel–Liu, 1994)",
+  "vertices": 65536,
+  "inner [Re_min, Re_max, Im_max]": [
+   -5.1413,
+   2.9287,
+   7.9925
+  ],
+  "Rohn": [
+   -8.8221,
+   3.4408,
+   10.7496
+  ],
+  "Hladik+Hertz": [
+   -7.369,
+   3.2742,
+   8.7947
+  ],
+  "gap Hertz−inner [Re_min, Re_max, Im_max]": [
+   2.2277,
+   0.3455,
+   0.8022
+  ]
+ },
+ {
+  "example": "Пример B (3×3; Petkovski, 1991)",
+  "vertices": 2,
+  "inner [Re_min, Re_max, Im_max]": [
+   -1.4542,
+   -0.0004,
+   1.7474
+  ],
+  "Rohn": [
+   -1.9068,
+   0.9702,
+   2.519
+  ],
+  "Hladik+Hertz": [
+   -1.6473,
+   0.5205,
+   2.1112
+  ],
+  "gap Hertz−inner [Re_min, Re_max, Im_max]": [
+   0.1931,
+   0.5208,
+   0.3638
+  ]
+ },
+ {
+  "example": "Пример C (3×3; Xiao–Unbehauen, 2000)",
+  "vertices": 16,
+  "inner [Re_min, Re_max, Im_max]": [
+   -1.9674,
+   1.0674,
+   1.3029
+  ],
+  "Rohn": [
+   -2.4142,
+   1.5142,
+   1.4142
+  ],
+  "Hladik+Hertz": [
+   -1.9674,
+   1.0674,
+   1.4142
+  ],
+  "gap Hertz−inner [Re_min, Re_max, Im_max]": [
+   0.0,
+   -0.0,
+   0.1113
+  ]
+ }
+]

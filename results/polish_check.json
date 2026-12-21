@@ -1,0 +1,82 @@
+{
+ "Ex6_Deif_3x3": {
+  "CEM_vertices": {
+   "Re_min": -3.3923,
+   "Re_max": 5.694,
+   "Im_max": 2.8346
+  },
+  "CEM+polish": {
+   "Re_min": -3.3923,
+   "Re_max": 5.694,
+   "Im_max": 2.8794
+  },
+  "evals": [
+   23256,
+   23980
+  ]
+ },
+ "Ex7_5x5": {
+  "CEM_vertices": {
+   "Re_min": -17.5116,
+   "Re_max": 23.6143,
+   "Im_max": 17.5044
+  },
+  "CEM+polish": {
+   "Re_min": -17.5116,
+   "Re_max": 23.6143,
+   "Im_max": 17.5044
+  },
+  "evals": [
+   23274,
+   23810
+  ]
+ },
+ "Пример A": {
+  "CEM_vertices": {
+   "Re_min": -5.1396,
+   "Re_max": 2.9287,
+   "Im_max": 7.9918
+  },
+  "CEM+polish": {
+   "Re_min": -5.1413,
+   "Re_max": 2.9287,
+   "Im_max": 7.9925
+  },
+  "evals": [
+   23272,
+   24417
+  ]
+ },
+ "Пример B": {
+  "CEM_vertices": {
+   "Re_min": -1.4542,
+   "Re_max": -0.0004,
+   "Im_max": 1.7321
+  },
+  "CEM+polish": {
+   "Re_min": -1.4542,
+   "Re_max": -0.0004,
+   "Im_max": 1.7474
+  },
+  "evals": [
+   23256,
+   23722
+  ]
+ },
+ "Пример C": {
+  "CEM_vertices": {
+   "Re_min": -1.9674,
+   "Re_max": 1.0674,
+   "Im_max": 1.3029
+  },
+  "CEM+polish": {
+   "Re_min": -1.9674,
+   "Re_max": 1.0674,
+   "Im_max": 1.3029
+  },
+  "evals": [
+   23256,
+   23684
+  ]
+ }
+}
