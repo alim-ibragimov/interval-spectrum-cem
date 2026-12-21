@@ -1,26 +1,28 @@
-# Обучаемая выборка Монте-Карло для спектральных множеств интервальных матриц
+# Learned Monte Carlo sampling for spectral sets of interval matrices
 
-Код и данные к статье «Обучаемая выборка Монте-Карло для визуализации и оценки спектральных множеств вещественных интервальных матриц».
+Code and data for the paper *"Learned Monte Carlo sampling for the spectral sets of real non-symmetric interval matrices"* (A. A. Ibragimov, O. O. Fozilov; submitted).
 
-Для вещественной интервальной матрицы **A** = [A_c − A_Δ, A_c + A_Δ] программа строит:
+For a real interval matrix **A** = [A_c − A_Δ, A_c + A_Δ], the code computes:
 
-- **внутреннюю оценку** спектрального множества Λ(**A**) — собственные значения конкретных матриц семейства, найденные тремя способами:
-  - равномерный Монте-Карло;
-  - вершинный Монте-Карло;
-  - метод кросс-энтропии (CEM) по направлениям на комплексной плоскости, затем уточнение по знакам собственных векторов и непрерывное уточнение L-BFGS-B внутри интервалов;
-- **внешние оценки** (прямоугольники, содержащие всё множество): Рона (1998) и Хладика (2013) с точной формулой Герца для симметричных интервальных матриц.
+- an **inner approximation** of the spectral set Λ(**A**). This is a set of eigenvalues of concrete matrices from the family, found by:
+  - uniform Monte Carlo;
+  - vertex Monte Carlo;
+  - the cross-entropy method (CEM) over sign matrices, run separately for each direction θ of the complex plane. It is followed by sign refinement (SIGN) based on eigenvalue sensitivities and by continuous refinement (L-BFGS-B) inside the intervals.
+- **outer bounds** (rectangles that contain the whole set): Rohn (1998), and Hladík (2013) with the exact Hertz formula for symmetric interval matrices.
 
-## Установка
+Every point of the inner approximation is an eigenvalue of a matrix from **A**, computed in floating point. The method does not certify that the true boundary has been reached; the outer bounds show how large the remaining gap can be.
 
-Нужен Python 3.10 или новее.
+## Installation
+
+Python 3.10 or newer.
 
 ```
 pip install -r requirements.txt
 ```
 
-## Быстрый старт
+## Quick start
 
-Свою матрицу удобнее всего задать в файле `src/interval_eig_mc.py` (переменные `A` и `B` в начале файла). Элемент записывается как `[нижний, верхний]` или как число:
+The easiest way to enter your own matrix is in `src/interval_eig_mc.py` (variables `A` and `B` at the top of the file). Each entry is either `[lower, upper]` or a number:
 
 ```python
 A = [
@@ -31,67 +33,80 @@ A = [
 ]
 ```
 
-Матрица `B` нужна для обобщённой задачи A x = λ B x; для обычной задачи оставьте единичную.
+`B` is used for the generalised problem A x = λ B x; leave it as the identity for the standard problem.
 
 ```
 python src/interval_eig_mc.py
 ```
 
-Программа сохранит рисунки `fig1_components.png`, `fig2_methods.png` и отчёт `report_4x4.json` в текущую папку.
+The program saves `fig1_components.png`, `fig2_methods.png` and `report_4x4.json` in the current folder.
 
-Из своего кода:
+From your own code:
 
 ```python
 import numpy as np
 from interval_spectrum_mc import cem_boundary_polished
 from outer_bounds import hladik_box
 
-Ac = ...   # центр, numpy-массив n×n
-AD = ...   # радиус, numpy-массив n×n (неотрицательный)
-points, cloud, n_evals = cem_boundary_polished(Ac, AD)   # внутренняя оценка
-box = hladik_box(Ac, AD, method="hertz")                  # (Re_min, Re_max, Im_min, Im_max)
+Ac = ...   # centre, n×n numpy array
+AD = ...   # radius, n×n numpy array (non-negative)
+points, cloud, n_evals = cem_boundary_polished(Ac, AD)   # inner approximation
+box = hladik_box(Ac, AD, method="hertz")                 # (Re_min, Re_max, Im_min, Im_max)
 ```
 
-## Состав
+## Contents
 
-| Файл | Что делает |
-| --- | --- |
-| `src/interval_spectrum_mc.py` | Равномерный и вершинный Монте-Карло, CEM, знаковое и непрерывное уточнение |
-| `src/outer_bounds.py` | Внешние оценки Рона и Хладика (варианты `rohn` и `hertz`) |
-| `src/interval_eig_mc.py` | Ввод матриц в формате «интервал или число», обобщённая задача, выделение компонент спектра, рисунки |
-| `scripts/benchmarks.py` | Эталонные примеры A–C из литературы (раздел 4.1 статьи), рис. 4 |
-| `scripts/mizukoshi_compare.py` | Сравнение с Mizukoshi et al. (2026), примеры D и E; включает полный перебор 2²⁵ вершин (около 3 мин) |
-| `scripts/polish_check.py` | Сравнение CEM по вершинам и CEM с непрерывным уточнением на всех эталонных примерах |
-| `scripts/interior_check.py` | Проверка, что в примере D максимум Im λ лежит внутри интервалов |
-| `scripts/experiments.py` | Серия из 40 случайных матриц, n = 4…10 (раздел 4.3; около 2–3 мин на двух ядрах) |
-| `scripts/plot_experiments.py` | Рисунок по результатам серии (рис. 3) |
-| `results/` | Результаты расчётов, использованные в статье |
-| `figures/` | Рисунки, использованные в статье |
+| File | Purpose |
+|---|---|
+| `src/interval_spectrum_mc.py` | Uniform and vertex Monte Carlo, CEM, sign and continuous refinement |
+| `src/cem_core.py` | The algorithm with switchable components (CEM / SIGN / L-BFGS-B) used for the ablation study |
+| `src/outer_bounds.py` | Outer bounds of Rohn and Hladík (`rohn` and `hertz` variants) |
+| `src/interval_eig_mc.py` | Input in "interval or number" format, generalised problem, spectral components, figures |
+| `scripts/benchmarks.py` | Benchmark Examples A–C from the literature, Fig. `fig4_benchmarks.png` |
+| `scripts/mizukoshi_compare.py` | Comparison with Mizukoshi et al. (2026), Examples D and E; includes full enumeration of 2²⁵ vertices (about 3 min) |
+| `scripts/polish_check.py` | CEM over vertices versus CEM with continuous refinement on all benchmark examples |
+| `scripts/interior_check.py` | Check that the maximum of Im λ in Example D lies inside the intervals |
+| `scripts/exampleD_ridge.py` | Example D in detail: vertex versus interior maximum, 1D slices, set of maximisers, `fig_exampleD.png` |
+| `scripts/gradient_check.py` | Finite-difference check of the analytic eigenvalue gradient |
+| `scripts/revision_series_job.py` | Main series: 200 random matrices × 5 seeds, ablation variants A–F and baselines (about 16 min on 2 cores) |
+| `scripts/revision_sensitivity_job.py` | One-at-a-time sensitivity to the CEM parameters K, M, I, ρ, α (about 5 min) |
+| `scripts/revision_summary.py` | Statistics tables and `fig_ablation.png` from the two runs above |
+| `scripts/experiments.py`, `scripts/plot_experiments.py` | First, smaller series of 40 matrices (original submission), `fig3_experiments.png` |
+| `results/` | Results of all computations used in the paper |
+| `figures/` | Figures produced by the scripts |
 
-## Воспроизведение результатов статьи
+Ablation variants in `cem_core.run_all`: **A** CEM only; **B** CEM + SIGN; **C** SIGN from the centre (local improvement, no CEM); **D** C + L-BFGS-B; **E** full algorithm (union of A–D); **F** CEM + SIGN + L-BFGS-B started from the CEM best vertex.
 
-Скрипты сохраняют результаты в текущую папку. Из корня репозитория:
+Metric: shortfall = mean over 72 directions θ of (h_ref(θ) − h(θ)) / width(θ), in %, where h is the support function of the point set, h_ref is the best value found by all methods and seeds (for n = 4 also by enumerating all vertices), and width(θ) = h_ref(θ) + h_ref(θ + π).
+
+## Reproducing the results
+
+The scripts write their output to the current folder. From the repository root:
 
 ```
 mkdir run && cd run
 python ../scripts/benchmarks.py
 python ../scripts/mizukoshi_compare.py
-python ../scripts/experiments.py
-python ../scripts/plot_experiments.py
+python ../scripts/exampleD_ridge.py
+python ../scripts/gradient_check.py
+python ../scripts/revision_series_job.py
+python ../scripts/revision_sensitivity_job.py
+python ../scripts/revision_summary.py
 ```
 
-Случайные числа зафиксированы, поэтому результаты совпадают с файлами в `results/` с точностью до различий библиотек линейной алгебры на разных компьютерах.
+Random seeds are fixed, so results agree with the files in `results/` up to differences between linear-algebra libraries on different machines. Reference timings: x86_64, 2 cores, Python 3.13, NumPy 2.5, SciPy 1.18.
 
-## Ограничения
+## Limitations
 
-- Метод даёт внутреннюю оценку и не гарантирует, что найдена глобальная граница.
-- Внешние оценки вычисляются в арифметике с плавающей точкой без направленного округления.
-- Формула Герца требует 2^(2n−1) разложений и практична только при малых n.
+- The method gives an inner approximation and does not guarantee that the global boundary has been found.
+- Outer bounds are computed in floating point without directed rounding.
+- The Hertz formula needs 2^(2n−1) eigen-decompositions and is practical only for small n.
+- Sign refinement relies on Rohn's vertex theorem, which holds for real eigenvalues; for complex directions it is a heuristic, which is why the continuous refinement is included.
 
-## Цитирование
+## Citation
 
-Если вы используете этот код, пожалуйста, ссылайтесь на статью (выходные данные будут добавлены после публикации).
+If you use this code, please cite the paper (reference will be added after publication).
 
-## Лицензия
+## License
 
-MIT — см. файл `LICENSE`.
+MIT, see `LICENSE`.

@@ -1,21 +1,21 @@
 """
-Визуализация спектрального множества вещественной несимметричной интервальной матрицы
-    A = [Ac - AD, Ac + AD],   Λ(A) = {λ ∈ C : λ — собственное значение некоторой A ∈ A}.
+Visualisation of the spectral set of a real non-symmetric interval matrix
+    A = [Ac - AD, Ac + AD],   Λ(A) = {λ ∈ C : λ is an eigenvalue of some A ∈ A}.
 
-Внутренние аппроксимации (точки, заведомо принадлежащие Λ(A)):
-  1. uniform — равномерный Монте-Карло по элементам матрицы;
-  2. vertex  — Монте-Карло по вершинам (элементы только на концах интервалов);
-  3. cem     — обучаемый поиск границы: для каждого направления θ максимизируется
-               Re(e^{-iθ} λ) методом кросс-энтропии (CEM) по знаковым матрицам
-               + локальное уточнение по градиенту чувствительности собственного значения.
+Inner approximations (points that certainly belong to Λ(A)):
+  1. uniform — uniform Monte Carlo over the matrix entries;
+  2. vertex  — Monte Carlo over vertices (entries at interval endpoints only);
+  3. cem     — learned boundary search: for each direction θ, maximise
+               Re(e^{-iθ} λ) by the cross-entropy method (CEM) over sign matrices
+               + local refinement by the eigenvalue sensitivity gradient.
 
-Внешние оболочки (содержат Λ(A), без учёта ошибок округления):
-  - box       — прямоугольник Бендиксона–Рона (симметричная/кососимметричная части);
-  - disk      — круг D(μ, ρ(mag(A − μI))), μ подбирается на вещественной оси;
+Outer enclosures (contain Λ(A), rounding errors not accounted for):
+  - box       — Bendixson–Rohn rectangle (symmetric / skew-symmetric parts);
+  - disk      — disc D(μ, ρ(mag(A − μI))), μ chosen on the real axis;
   - hybrid    — box ∩ disk;
-  - gershgorin — объединение интервальных кругов Гершгорина (по строкам).
+  - gershgorin — union of interval Gershgorin discs (row-wise).
 
-Запуск:  python interval_spectrum_mc.py            (встроенный пример)
+Usage:  python interval_spectrum_mc.py            (built-in example)
          python interval_spectrum_mc.py --n 6 --seed 3 --radius 0.2
 """
 import argparse
@@ -29,13 +29,13 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Circle, Rectangle
 
-# ---------------------------------------------------------------- цвета (фикс. порядок)
+# ---------------------------------------------------------------- colours (fixed order)
 C_GRAY, C_BLUE, C_ORANGE, C_AQUA, C_YELLOW, C_MAGENTA = (
     "#b5b5b5", "#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac")
 TEXT = "#333333"
 
 
-# ================================================================ выборки
+# ================================================================ sampling
 def sample_uniform(Ac, AD, N, rng):
     U = rng.uniform(-1.0, 1.0, size=(N,) + Ac.shape)
     return np.linalg.eigvals(Ac + AD * U).ravel()
@@ -47,7 +47,7 @@ def sample_vertex(Ac, AD, N, rng):
 
 
 def _score(A, theta):
-    """max_k Re(e^{-iθ} λ_k(A)) и соответствующее λ."""
+    """max_k Re(e^{-iθ} λ_k(A)) and the corresponding λ."""
     w = np.linalg.eigvals(A)
     s = np.real(np.exp(-1j * theta) * w)
     k = np.argmax(s)
@@ -55,18 +55,18 @@ def _score(A, theta):
 
 
 def _grad(A, theta):
-    """Градиент Re(e^{-iθ}λ) по элементам A (для простого λ): Re(e^{-iθ} ȳ_i x_j / (y^H x))."""
+    """Gradient of Re(e^{-iθ}λ) w.r.t. the entries of A (simple λ): Re(e^{-iθ} ȳ_i x_j / (y^H x))."""
     w, vl, vr = sla.eig(A, left=True, right=True)
     k = np.argmax(np.real(np.exp(-1j * theta) * w))
     x, y = vr[:, k], vl[:, k]
     denom = np.vdot(y, x)
-    if abs(denom) < 1e-14:  # почти кратное собственное значение
+    if abs(denom) < 1e-14:  # nearly defective eigenvalue
         return None
     return np.real(np.exp(-1j * theta) * np.outer(np.conj(y), x) / denom)
 
 
 def local_refine(Ac, AD, A0, theta, max_iter=20):
-    """Итерация A ← Ac + AD∘sign(∇): переход в «лучшую» вершину по линеаризации."""
+    """Iteration A ← Ac + AD∘sign(∇): move to the best vertex of the linearisation."""
     best_s, best_l = _score(A0, theta)
     A, evals = A0, 1
     for _ in range(max_iter):
@@ -85,7 +85,7 @@ def local_refine(Ac, AD, A0, theta, max_iter=20):
 
 def cem_boundary(Ac, AD, n_dirs=72, pop=40, n_iter=8, elite_frac=0.15,
                  smooth=0.7, rng=None):
-    """Для каждого направления θ: CEM по вероятностям знаков P_ij = P(s_ij = +1)."""
+    """For each direction θ: CEM over sign probabilities P_ij = P(s_ij = +1)."""
     rng = rng or np.random.default_rng(0)
     n = Ac.shape[0]
     n_elite = max(2, int(elite_frac * pop))
@@ -93,7 +93,7 @@ def cem_boundary(Ac, AD, n_dirs=72, pop=40, n_iter=8, elite_frac=0.15,
     P_prev = np.full((n, n), 0.5)
     pts, all_pts, evals = [], [], 0
     for th in thetas:
-        P = 0.5 * P_prev + 0.25          # тёплый старт от соседнего направления
+        P = 0.5 * P_prev + 0.25          # warm start from the neighbouring direction
         best = (-np.inf, None, None)
         for _ in range(n_iter):
             S = np.where(rng.random((pop, n, n)) < P, 1.0, -1.0)
@@ -116,20 +116,20 @@ def cem_boundary(Ac, AD, n_dirs=72, pop=40, n_iter=8, elite_frac=0.15,
     return np.array(pts), np.concatenate(all_pts), evals
 
 
-# ================================================================ внешние оболочки
+# ================================================================ outer enclosures
 def bendixson_rohn_box(Ac, AD):
     """Re λ ∈ [λ_min(As_c) − ρ(As_Δ), λ_max(As_c) + ρ(As_Δ)],
-       |Im λ| ≤ ||Ak_c||_2 + ρ(Ak_Δ);  As — симм., Ak — кососимм. часть."""
+       |Im λ| ≤ ||Ak_c||_2 + ρ(Ak_Δ);  As is the symmetric, Ak the skew-symmetric part."""
     As_c, As_d = (Ac + Ac.T) / 2, (AD + AD.T) / 2
     Ak_c = (Ac - Ac.T) / 2
     ev = np.linalg.eigvalsh(As_c)
     r = max(abs(np.linalg.eigvalsh(As_d)))
-    im = np.linalg.norm(Ak_c, 2) + r      # ρ(Ak_Δ) = ρ(As_Δ), т.к. Ak_Δ = (AD+AD^T)/2
+    im = np.linalg.norm(Ak_c, 2) + r      # ρ(Ak_Δ) = ρ(As_Δ) because Ak_Δ = (AD+AD^T)/2
     return ev[0] - r, ev[-1] + r, -im, im
 
 
 def best_disk(Ac, AD, n_grid=400):
-    """|λ − μ| ≤ ρ(mag(A − μI)) для всех A ∈ A (Перрон–Фробениус)."""
+    """|λ − μ| ≤ ρ(mag(A − μI)) for all A ∈ A (Perron–Frobenius)."""
     lo, hi = Ac - AD, Ac + AD
     d = np.diag(Ac)
     mus = np.linspace(d.min() - 1, d.max() + 1, n_grid)
@@ -143,14 +143,14 @@ def best_disk(Ac, AD, n_grid=400):
 
 
 def gershgorin(Ac, AD):
-    """Строковые круги: центр a_ii ∈ [lo_ii, hi_ii], радиус Σ_{j≠i} max|a_ij|."""
+    """Row discs: centre a_ii ∈ [lo_ii, hi_ii], radius Σ_{j≠i} max|a_ij|."""
     lo, hi = Ac - AD, Ac + AD
     mag = np.maximum(abs(lo), abs(hi))
     R = mag.sum(axis=1) - np.diag(mag)
     return [(lo[i, i], hi[i, i], R[i]) for i in range(len(R))]
 
 
-# ================================================================ площади (растр)
+# ================================================================ areas (raster)
 def region_masks(box, disk, gers, extent, res=900):
     x0, x1, y0, y1 = extent
     X, Y = np.meshgrid(np.linspace(x0, x1, res), np.linspace(y0, y1, res))
@@ -158,7 +158,7 @@ def region_masks(box, disk, gers, extent, res=900):
     m_box = (X >= box[0]) & (X <= box[1]) & (Y >= box[2]) & (Y <= box[3])
     m_disk = (X - disk[0]) ** 2 + Y ** 2 <= disk[1] ** 2
     m_g = np.zeros_like(X, bool)
-    for a, b, r in gers:  # «стадион»: отрезок [a,b] на оси, раздутый на r
+    for a, b, r in gers:  # stadium: segment [a,b] on the axis inflated by r
         xc = np.clip(X, a, b)
         m_g |= (X - xc) ** 2 + Y ** 2 <= r ** 2
     return {"box": m_box.sum() * cell, "disk": m_disk.sum() * cell,
@@ -205,7 +205,7 @@ def main():
     inner = {"uniform": hull_area(uni), "vertex": hull_area(ver),
              "cem": hull_area(np.concatenate([cem_pts, cem_all]))}
 
-    # ---------------- рис. 1: спектральное множество
+    # ---------------- Fig. 1: spectral set
     fig, ax = plt.subplots(figsize=(7.5, 6.2), dpi=150)
     for (lo_, hi_, r) in gers:
         xs = np.linspace(lo_ - r, hi_ + r, 400)
@@ -222,38 +222,38 @@ def main():
     ax.scatter(cp.real, cp.imag, s=12, c=C_ORANGE, ec="white", lw=0.8, zorder=5)
 
     handles = [
-        plt.Line2D([], [], marker="o", ls="", color="#8a8a8a", label=f"Монте-Карло, равномерно (N={budget})"),
-        plt.Line2D([], [], marker="o", ls="", color=C_BLUE, label=f"Монте-Карло, вершины (N={budget})"),
-        plt.Line2D([], [], marker="o", color=C_ORANGE, lw=2, label="CEM-поиск границы (выпуклая оболочка)"),
-        plt.Line2D([], [], color=C_YELLOW, lw=2, ls="--", label="Прямоугольник Бендиксона–Рона"),
-        plt.Line2D([], [], color=C_AQUA, lw=2, ls="--", label="Круг D(μ, ρ(mag(A−μI)))"),
-        plt.Line2D([], [], color=C_MAGENTA, lw=1, label="Круги Гершгорина"),
+        plt.Line2D([], [], marker="o", ls="", color="#8a8a8a", label=f"Monte Carlo, uniform (N={budget})"),
+        plt.Line2D([], [], marker="o", ls="", color=C_BLUE, label=f"Monte Carlo, vertices (N={budget})"),
+        plt.Line2D([], [], marker="o", color=C_ORANGE, lw=2, label="CEM boundary search (convex hull)"),
+        plt.Line2D([], [], color=C_YELLOW, lw=2, ls="--", label="Bendixson–Rohn rectangle"),
+        plt.Line2D([], [], color=C_AQUA, lw=2, ls="--", label="Disc D(μ, ρ(mag(A−μI)))"),
+        plt.Line2D([], [], color=C_MAGENTA, lw=1, label="Gershgorin discs"),
     ]
     ax.legend(handles=handles, loc="upper left", fontsize=8, frameon=False)
     ax.set_xlim(ext[0], ext[1]); ax.set_ylim(ext[2], ext[3]); ax.set_aspect("equal")
     ax.set_xlabel("Re λ", color=TEXT); ax.set_ylabel("Im λ", color=TEXT)
-    ax.set_title(f"Спектральное множество интервальной матрицы {a.n}×{a.n}", color=TEXT, fontsize=11)
+    ax.set_title(f"Spectral set of a {a.n}×{a.n} interval matrix", color=TEXT, fontsize=11)
     ax.grid(color="#e6e6e6", lw=0.6); ax.set_axisbelow(True)
     for s in ("top", "right"): ax.spines[s].set_visible(False)
     fig.tight_layout(); fig.savefig(f"{a.out}_set.png"); plt.close(fig)
 
-    # ---------------- рис. 2: площадь найденной части vs бюджет
+    # ---------------- Fig. 2: area found vs budget
     Ns = np.unique(np.logspace(2, np.log10(budget), 12).astype(int))
     rng2 = np.random.default_rng(2)
     au = [hull_area(sample_uniform(Ac, AD, N, rng2)) for N in Ns]
     av = [hull_area(sample_vertex(Ac, AD, N, rng2)) for N in Ns]
     fig, ax = plt.subplots(figsize=(7, 4.2), dpi=150)
-    ax.plot(Ns, au, color=C_GRAY, lw=2, marker="o", ms=5, label="Равномерный Монте-Карло")
-    ax.plot(Ns, av, color=C_BLUE, lw=2, marker="o", ms=5, label="Вершинный Монте-Карло")
+    ax.plot(Ns, au, color=C_GRAY, lw=2, marker="o", ms=5, label="Uniform Monte Carlo")
+    ax.plot(Ns, av, color=C_BLUE, lw=2, marker="o", ms=5, label="Vertex Monte Carlo")
     cem_b, cem_a = [], []
     for pop, it in [(5, 4), (10, 4), (10, 8), (20, 8), (40, 8)]:
         p_, all_, b_ = cem_boundary(Ac, AD, n_dirs=a.dirs, pop=pop, n_iter=it,
                                     rng=np.random.default_rng(3))
         cem_b.append(b_); cem_a.append(hull_area(np.concatenate([p_, all_])))
-    ax.plot(cem_b, cem_a, color=C_ORANGE, lw=2, marker="o", ms=5, label="CEM + уточнение (обучаемый поиск)")
-    ax.axhline(areas["hybrid"], color=C_AQUA, lw=1.5, ls="--", label="Внешняя оценка: площадь box ∩ disk")
-    ax.set_xscale("log"); ax.set_xlabel("Число вычислений собственных значений", color=TEXT)
-    ax.set_ylabel("Площадь выпуклой оболочки", color=TEXT)
+    ax.plot(cem_b, cem_a, color=C_ORANGE, lw=2, marker="o", ms=5, label="CEM + refinement (learned search)")
+    ax.axhline(areas["hybrid"], color=C_AQUA, lw=1.5, ls="--", label="Outer bound: area of box ∩ disc")
+    ax.set_xscale("log"); ax.set_xlabel("Number of eigen-solves", color=TEXT)
+    ax.set_ylabel("Area of the convex hull", color=TEXT)
     ax.set_ylim(0, areas["hybrid"] * 1.1)
     ax.legend(fontsize=8, frameon=False, loc="center right")
     ax.grid(color="#e6e6e6", lw=0.6)
@@ -274,10 +274,10 @@ if __name__ == "__main__":
     main()
 
 
-# ================================================================ непрерывное уточнение
+# ================================================================ continuous refinement
 def continuous_polish(Ac, AD, T0, theta, maxiter=200):
-    """Максимизация Re(e^{-iθ}λ) по T ∈ [-1,1]^{n×n} (A = Ac + AD∘T) методом L-BFGS-B
-    с аналитическим градиентом. Нужна, т.к. экстремум может лежать внутри интервалов."""
+    """Maximise Re(e^{-iθ}λ) over T ∈ [-1,1]^{n×n} (A = Ac + AD∘T) by L-BFGS-B
+    with the analytic gradient. Needed because the extremum may lie inside the intervals."""
     from scipy.optimize import minimize
     n = Ac.shape[0]
     free = np.flatnonzero(AD.ravel() > 0)
@@ -305,8 +305,8 @@ def continuous_polish(Ac, AD, T0, theta, maxiter=200):
 
 
 def cem_boundary_polished(Ac, AD, n_dirs=72, rng=None, polish_iter=60, **kw):
-    """CEM по вершинам + знаковое уточнение + непрерывное уточнение (L-BFGS-B) внутри интервалов.
-    Уточнение стартует из вершины, найденной знаковым уточнением из центра, для каждого θ."""
+    """CEM over vertices + sign refinement + continuous refinement (L-BFGS-B) inside the intervals.
+    For each θ the refinement starts from the vertex found by sign refinement from the centre."""
     rng = rng or np.random.default_rng(0)
     pts, cloud, evals = cem_boundary(Ac, AD, n_dirs=n_dirs, rng=rng, **kw)
     out = []

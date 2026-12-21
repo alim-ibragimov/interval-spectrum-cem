@@ -2,8 +2,8 @@ import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 """
-Эталонные примеры из литературы: внутренние оценки (Монте-Карло, вершины, CEM)
-против внешних (Rohn 1998; Hladík + Hertz). Результат: зазор, в котором лежит истинная граница.
+Benchmark examples from the literature: inner approximations (Monte Carlo, vertices, CEM)
+versus outer bounds (Rohn 1998; Hladík + Hertz). Result: the gap that contains the true boundary.
 """
 import json, itertools
 import numpy as np
@@ -15,12 +15,12 @@ from interval_eig_mc import to_mid_rad
 from interval_spectrum_mc import cem_boundary_polished as cem_boundary
 
 EXAMPLES = {
-    "Пример A (4×4; Wang–Michel–Liu, 1994)":
+    "Example A (4×4; Wang–Michel–Liu, 1994)":
         [[[-3, -2], [4, 5], [4, 6], [-1, 1.5]], [[-4, -3], [-4, -3], [-4, -3], [1, 2]],
          [[-5, -4], [2, 3], [-5, -4], [-1, 0]], [[-1, 0.1], [0, 1], [1, 2], [-4, 2.5]]],
-    "Пример B (3×3; Petkovski, 1991)":
+    "Example B (3×3; Petkovski, 1991)":
         [[0, -1, -1], [2, [-1.399, -0.001], 0], [1, 0.5, -1]],
-    "Пример C (3×3; Xiao–Unbehauen, 2000)":
+    "Example C (3×3; Xiao–Unbehauen, 2000)":
         [[-1, 0, [-1, 1]], [0, -1, [-1, 1]], [[-1, 1], [-1, 1], 0.1]],
 }
 GRAY, BLUE, ORANGE, YELLOW, AQUA, TEXT = "#8a8a8a", "#257de0", "#f47230", "#f2a600", "#00b894", "#333333"
@@ -65,12 +65,12 @@ def main():
         ax.set_xlabel("Re λ", color=TEXT)
         for s in ("top", "right"): ax.spines[s].set_visible(False)
     axs[0].set_ylabel("Im λ", color=TEXT)
-    h = [plt.Line2D([], [], marker="o", ls="", color=GRAY, label="Равномерный Монте-Карло (200 000)"),
-         plt.Line2D([], [], marker="o", ls="", color=BLUE, label="Все вершины"),
-         plt.Line2D([], [], marker="o", ls="", color=ORANGE, label="CEM-поиск границы"),
-         plt.Line2D([], [], color=ORANGE, ls=":", lw=1.2, label="Внутренний прямоугольник"),
-         plt.Line2D([], [], color=AQUA, lw=1.8, label="Внешняя: Hladík + Hertz"),
-         plt.Line2D([], [], color=YELLOW, ls="--", lw=1.8, label="Внешняя: Rohn (1998)")]
+    h = [plt.Line2D([], [], marker="o", ls="", color=GRAY, label="Uniform Monte Carlo (200 000)"),
+         plt.Line2D([], [], marker="o", ls="", color=BLUE, label="All vertices"),
+         plt.Line2D([], [], marker="o", ls="", color=ORANGE, label="CEM boundary search"),
+         plt.Line2D([], [], color=ORANGE, ls=":", lw=1.2, label="Inner rectangle"),
+         plt.Line2D([], [], color=AQUA, lw=1.8, label="Outer: Hladík + Hertz"),
+         plt.Line2D([], [], color=YELLOW, ls="--", lw=1.8, label="Outer: Rohn (1998)")]
     fig.legend(handles=h, loc="lower center", ncol=6, fontsize=8, frameon=False)
     fig.tight_layout(rect=(0, 0.06, 1, 1)); fig.savefig("fig4_benchmarks.png")
     json.dump(rows, open("benchmarks.json", "w"), ensure_ascii=False, indent=1)

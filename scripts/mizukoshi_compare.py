@@ -1,8 +1,8 @@
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-"""Сравнение с Mizukoshi, Salles Neto, Lodwick (2026), Comput. Appl. Math. 45:127:
-Example 6 (Deif 1991, 3×3) и Example 7 (5×5, Hladík et al.)."""
+"""Comparison with Mizukoshi, Salles Neto, Lodwick (2026), Comput. Appl. Math. 45:127:
+Example 6 (Deif 1991, 3×3) and Example 7 (5×5, Hladík et al.)."""
 import time, json, itertools
 import numpy as np
 from interval_eig_mc import to_mid_rad

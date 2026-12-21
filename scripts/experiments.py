@@ -2,12 +2,12 @@ import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 """
-Серия экспериментов: вещественные несимметричные интервальные матрицы n = 4, 6, 8, 10.
-Ac ~ N(0,1), AD = r·|Ac| + 0.01, r ∈ {0.05, 0.15}, по 5 матриц на комбинацию.
-Методы при равном бюджете (число вычислений собственных значений = бюджет CEM):
-  uniform, vertex, cem;  дополнительно vertex×10 (бюджет в 10 раз больше).
-Эталон: опорная функция h*(θ) = максимум по всем методам (для n=4 — полный перебор вершин).
-Метрика недобора: mean_θ (h*(θ) − h(θ)) / ширина(θ),  ширина(θ) = h*(θ) + h*(θ+π).
+First experimental series (original submission): real non-symmetric interval matrices, n = 4, 6, 8, 10.
+Ac ~ N(0,1), AD = r·|Ac| + 0.01, r ∈ {0.05, 0.15}, 5 matrices per combination.
+Methods at equal budget (number of eigen-solves = CEM budget):
+  uniform, vertex, cem;  also vertex×10 (ten times the budget).
+Reference: support function h*(θ) = maximum over all methods (for n=4 also full vertex enumeration).
+Shortfall metric: mean_θ (h*(θ) − h(θ)) / width(θ),  width(θ) = h*(θ) + h*(θ+π).
 """
 import json, time, itertools
 import numpy as np

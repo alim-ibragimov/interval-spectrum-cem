@@ -1,6 +1,6 @@
 [
  {
-  "example": "Пример A (4×4; Wang–Michel–Liu, 1994)",
+  "example": "Example A (4×4; Wang–Michel–Liu, 1994)",
   "vertices": 65536,
   "inner [Re_min, Re_max, Im_max]": [
    -5.1413,
@@ -24,7 +24,7 @@
   ]
  },
  {
-  "example": "Пример B (3×3; Petkovski, 1991)",
+  "example": "Example B (3×3; Petkovski, 1991)",
   "vertices": 2,
   "inner [Re_min, Re_max, Im_max]": [
    -1.4542,
@@ -48,7 +48,7 @@
   ]
  },
  {
-  "example": "Пример C (3×3; Xiao–Unbehauen, 2000)",
+  "example": "Example C (3×3; Xiao–Unbehauen, 2000)",
   "vertices": 16,
   "inner [Re_min, Re_max, Im_max]": [
    -1.9674,

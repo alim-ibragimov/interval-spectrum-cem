@@ -1,11 +1,11 @@
 """
-Внешние оценки собственных значений вещественной интервальной матрицы A = [Ac − AD, Ac + AD]
-по Хладику (сведение к симметричным интервальным матрицам):
+Outer bounds on the eigenvalues of a real interval matrix A = [Ac − AD, Ac + AD]
+after Hladík (reduction to symmetric interval matrices):
    Re λ ∈ [λ_min(S^S), λ_max(S^S)],   S = [ (Ac+Acᵀ)/2 ± (AD+ADᵀ)/2 ]
    Im λ ∈ [λ_min(T^S), λ_max(T^S)],   T = [[0, K],[Kᵀ, 0]],  K = [ (Ac−Acᵀ)/2 ± (AD+ADᵀ)/2 ]
-Экстремальные собственные значения симметричной интервальной матрицы M^S = [Mc ± MD]^S:
-  'rohn'  — λ_max ≤ λ_max(Mc) + ρ(MD)      (дёшево; для T совпадает с прямоугольником Рона 1998);
-  'hertz' — λ_max = max_z λ_max(Mc + MD∘zzᵀ), z ∈ {1}×{±1}^{m−1}  (точно, 2^{m−1} матриц).
+Extreme eigenvalues of a symmetric interval matrix M^S = [Mc ± MD]^S:
+  'rohn'  — λ_max ≤ λ_max(Mc) + ρ(MD)      (cheap; for T it coincides with Rohn's 1998 rectangle);
+  'hertz' — λ_max = max_z λ_max(Mc + MD∘zzᵀ), z ∈ {1}×{±1}^{m−1}  (exact, 2^{m−1} matrices).
 """
 import itertools
 import numpy as np

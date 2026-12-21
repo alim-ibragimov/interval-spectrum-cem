@@ -31,7 +31,7 @@
    23810
   ]
  },
- "Пример A": {
+ "Example A": {
   "CEM_vertices": {
    "Re_min": -5.1396,
    "Re_max": 2.9287,
@@ -47,7 +47,7 @@
    24417
   ]
  },
- "Пример B": {
+ "Example B": {
   "CEM_vertices": {
    "Re_min": -1.4542,
    "Re_max": -0.0004,
@@ -63,7 +63,7 @@
    23722
   ]
  },
- "Пример C": {
+ "Example C": {
   "CEM_vertices": {
    "Re_min": -1.9674,
    "Re_max": 1.0674,

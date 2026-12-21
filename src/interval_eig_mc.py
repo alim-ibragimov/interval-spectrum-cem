@@ -1,16 +1,16 @@
 """
-Спектральное множество интервального пучка  A x = λ B x  (при B = I — обычная задача).
-Матрицы задаются как в исходном коде: элемент — [нижний, верхний] или число.
+Spectral set of an interval pencil  A x = λ B x  (B = I gives the standard problem).
+Matrices are given entry by entry: each entry is [lower, upper] or a number.
 
-Методы (внутренние аппроксимации — все точки принадлежат спектральному множеству):
-  uniform  — равномерный Монте-Карло (векторизованный);
-  vertex   — Монте-Карло по вершинам интервальных элементов;
-  cem      — обучаемый поиск границы КАЖДОЙ компоненты множества: для направлений θ
-             метод кросс-энтропии подбирает знаки элементов, затем градиентное уточнение.
-Компоненты (ветви) спектра находятся кластеризацией: связные компоненты на сетке занятости.
-Внешняя оценка (если B точечная): прямоугольник Бендиксона–Рона для B^{-1}A.
+Methods (inner approximations: every point belongs to the spectral set):
+  uniform  — uniform Monte Carlo (vectorised);
+  vertex   — Monte Carlo over the vertices (interval endpoints);
+  cem      — learned boundary search for EACH component of the set: for directions θ
+             the cross-entropy method selects entry signs, followed by gradient refinement.
+Components (branches) of the spectrum are found by clustering: connected components of an occupancy grid.
+Outer bound (if B is a point matrix): the Bendixson–Rohn rectangle for B^{-1}A.
 
-Запуск:  python interval_eig_mc.py
+Usage:  python interval_eig_mc.py
 """
 import time
 import json
@@ -23,7 +23,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 
-# ------------------------------------------------------------------ данные пользователя
+# ------------------------------------------------------------------ user data
 A = [
     [[-3, -2], [4, 5], [4, 6], [-1, 1.5]],
     [[-4, -3], [-4, -3], [-4, -3], [1, 2]],
@@ -37,8 +37,8 @@ B = [
     [0, 0, 0, [1, 1]],
 ]
 
-N_MC = 100_000          # как в исходном коде
-N_DIRS = 24             # направлений на компоненту для CEM
+N_MC = 100_000          # as in the original code
+N_DIRS = 24             # CEM directions per component
 POP, ITERS, ELITE = 40, 8, 0.15
 
 SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17"]
@@ -49,7 +49,7 @@ def to_mid_rad(M):
     lo = np.array([[x[0] if isinstance(x, list) else x for x in r] for r in M], float)
     hi = np.array([[x[1] if isinstance(x, list) else x for x in r] for r in M], float)
     if np.any(lo > hi):
-        raise ValueError("нижняя граница больше верхней")
+        raise ValueError("lower bound exceeds upper bound")
     return (lo + hi) / 2, (hi - lo) / 2
 
 
@@ -59,9 +59,9 @@ n = Ac.shape[0]
 B_POINT = not BD.any()
 
 
-# ------------------------------------------------------------------ собственные значения
+# ------------------------------------------------------------------ eigenvalues
 def eig_batch(SA, SB):
-    """SA, SB — (N,n,n) матрицы ±1/[-1,1]; возвращает (N,n) собственных значений."""
+    """SA, SB: (N,n,n) arrays with entries in [-1,1]; returns (N,n) eigenvalues."""
     Am = Ac + AD * SA
     Bm = Bc + BD * SB
     return np.linalg.eigvals(np.linalg.solve(Bm, Am))
@@ -74,14 +74,14 @@ def sample(N, rng, kind):
     else:
         SA, SB = rng.choice([-1.0, 1.0], shape), rng.choice([-1.0, 1.0], shape)
     out = []
-    for i in range(0, N, 20_000):     # пакетами, чтобы не расходовать память
+    for i in range(0, N, 20_000):     # in batches to limit memory
         out.append(eig_batch(SA[i:i + 20_000], SB[i:i + 20_000]).ravel())
     return np.concatenate(out)
 
 
-# ------------------------------------------------------------------ компоненты спектра
+# ------------------------------------------------------------------ spectral components
 def find_components(z, res=400, dilate=3):
-    """Связные компоненты на сетке занятости -> метка для каждой точки."""
+    """Connected components of an occupancy grid -> a label for each point."""
     x0, x1, y0, y1 = z.real.min(), z.real.max(), z.imag.min(), z.imag.max()
     pad = 0.02 * max(x1 - x0, y1 - y0)
     x0, x1, y0, y1 = x0 - pad, x1 + pad, y0 - pad, y1 + pad
@@ -92,7 +92,7 @@ def find_components(z, res=400, dilate=3):
     grown = ndimage.binary_dilation(occ, iterations=dilate)
     lab, k = ndimage.label(grown)
     labels = lab[iy, ix] - 1
-    # упорядочить компоненты по убыванию Im центра, затем по Re
+    # order components by decreasing Im of the centre, then by Re
     cent = [z[labels == j].mean() for j in range(k)]
     order = sorted(range(k), key=lambda j: (-round(cent[j].imag, 1), cent[j].real))
     remap = {old: new for new, old in enumerate(order)}
@@ -108,14 +108,14 @@ def occupied_area(z, extent, res=600):
     return occ.sum() * (x1 - x0) * (y1 - y0) / res ** 2
 
 
-# ------------------------------------------------------------------ CEM по компонентам
+# ------------------------------------------------------------------ CEM per component
 class Component:
     def __init__(self, pts):
         self.tree = cKDTree(np.column_stack([pts.real, pts.imag]))
 
 
 def assign(W, trees):
-    """Метка компоненты для каждого собственного значения (ближайшая выборочная точка)."""
+    """Component label for each eigenvalue (nearest sampled point)."""
     P = np.column_stack([W.real.ravel(), W.imag.ravel()])
     d = np.stack([t.tree.query(P)[0] for t in trees], axis=1)
     return d.argmin(axis=1).reshape(W.shape)
@@ -129,7 +129,7 @@ def objective(W, lab, k, th):
 
 
 def grad_signs(SA, SB, k_idx, th):
-    """Градиент Re(e^{-iθ}λ) для пучка: dλ = y^H(dA − λ dB)x / (y^H B x)."""
+    """Gradient of Re(e^{-iθ}λ) for the pencil: dλ = y^H(dA − λ dB)x / (y^H B x)."""
     Am, Bm = Ac + AD * SA, Bc + BD * SB
     w, vl, vr = sla.eig(Am, Bm, left=True, right=True)
     lam_target = k_idx
@@ -167,7 +167,7 @@ def cem_component(k, trees, rng, n_dirs=N_DIRS):
                 best = (f[b], W[b, j[b]], SA[b], SB[b])
         if best[1] is None:
             continue
-        # градиентное уточнение: переход в вершину по знаку градиента
+        # gradient refinement: move to the vertex given by the gradient sign
         fbest, lam, SA, SB = best
         for _ in range(15):
             g = grad_signs(SA, SB, lam, th); evals += 1
@@ -185,9 +185,9 @@ def cem_component(k, trees, rng, n_dirs=N_DIRS):
     return np.array(pts), np.concatenate(allw), evals
 
 
-# ------------------------------------------------------------------ внешняя оценка
+# ------------------------------------------------------------------ outer bound
 def bendixson_rohn_box():
-    """Для точечной B: M = Bc^{-1}A ⊆ [Mc ± |Bc^{-1}| AD], далее Бендиксон + Вейль."""
+    """For a point B: M = Bc^{-1}A ⊆ [Mc ± |Bc^{-1}| AD], then Bendixson + Weyl."""
     Bi = np.linalg.inv(Bc)
     Mc, MD = Bi @ Ac, abs(Bi) @ AD
     Sc, SD = (Mc + Mc.T) / 2, (MD + MD.T) / 2
@@ -210,7 +210,7 @@ def main():
 
     base = np.concatenate([uni, ver])
     labels, K = find_components(base)
-    # мелкие «островки» (<0.5% точек, редкие вершинные выборки) присоединяем к ближайшей крупной компоненте
+    # small islands (<0.5% of points, rare vertex samples) are merged into the nearest large component
     sizes = np.bincount(labels, minlength=K)
     big = [k for k in range(K) if sizes[k] >= 0.005 * len(base)]
     big_trees = [Component(base[labels == k]) for k in big]
@@ -231,7 +231,7 @@ def main():
     cem_cloud = np.concatenate(cem_all)
     lab_cem = assign(cem_cloud, trees)
 
-    # ---------- полный перебор вершин (эталон для малых n)
+    # ---------- full vertex enumeration (reference for small n)
     exact, lab_ex = None, None
     free = np.flatnonzero(np.r_[AD.ravel(), BD.ravel()] > 0)
     if len(free) <= 20:
@@ -243,10 +243,10 @@ def main():
                                 for i in range(0, len(S), 20000)])
         lab_ex = assign(exact[None, :], trees)[0]
         t_exact = time.time() - t0
-    # равные бюджеты: Монте-Карло с тем же числом вычислений, что у CEM
+    # equal budgets: Monte Carlo with the same number of eigen-solves as CEM
     uni_b, ver_b = sample(budget, rng, "uniform"), sample(budget, rng, "vertex")
 
-    # ---------- таблица прямоугольников по компонентам
+    # ---------- table of bounding boxes per component
     rows = []
     for k in range(K):
         bu, bv = bbox(uni[lab_uni == k]), bbox(ver[lab_ver == k])
@@ -270,10 +270,10 @@ def main():
         "components": K,
         "time_s": {"uniform": round(t_uni, 2), "vertex": round(t_ver, 2), "cem": round(t_cem, 2)},
         "eig_evaluations": {"uniform": N_MC, "vertex": N_MC, "cem": budget},
-        "max Re λ (устойчивость)": {"uniform": round(uni.real.max(), 4), "vertex": round(ver.real.max(), 4),
+        "max Re λ (stability)": {"uniform": round(uni.real.max(), 4), "vertex": round(ver.real.max(), 4),
                                     "cem": round(cem_union.real.max(), 4),
                                     "all_vertices": round(exact.real.max(), 4) if exact is not None else None},
-        "max Re λ при равном бюджете CEM": {"uniform": round(uni_b.real.max(), 4), "vertex": round(ver_b.real.max(), 4)},
+        "max Re λ at the CEM budget": {"uniform": round(uni_b.real.max(), 4), "vertex": round(ver_b.real.max(), 4)},
         "all_vertices": {"count": int(len(exact) // n), "time_s": round(t_exact, 2)} if exact is not None else None,
         "boxes_by_component [Re_min, Re_max, Im_min, Im_max]": rows,
         "outer_box_Bendixson_Rohn": [round(v, 3) for v in box] if box else None,
@@ -282,20 +282,20 @@ def main():
     with open("report_4x4.json", "w") as f:
         json.dump(report, f, ensure_ascii=False, indent=1)
 
-    # ---------- рис. 1: компоненты (исправленная версия исходного рисунка)
+    # ---------- Fig. 1: components (corrected version of the original figure)
     fig, ax = plt.subplots(figsize=(7.5, 6), dpi=150)
     for k in range(K):
         z = uni[lab_uni == k]
         ax.scatter(z.real, z.imag, s=1, c=SERIES[k], lw=0, rasterized=True)
         b = bbox(z)
         ax.add_patch(Rectangle((b[0], b[2]), b[1] - b[0], b[3] - b[2], fill=False, ec=SERIES[k], lw=1.2))
-        ax.annotate(f"компонента {k + 1}", (b[1], b[3]), xytext=(4, 2), textcoords="offset points",
+        ax.annotate(f"component {k + 1}", (b[1], b[3]), xytext=(4, 2), textcoords="offset points",
                     fontsize=8, color=TEXT)
-    ax.set_title(f"Равномерный Монте-Карло (N={N_MC:,}) — компоненты найдены кластеризацией".replace(",", " "),
+    ax.set_title(f"Uniform Monte Carlo (N={N_MC:,}): components found by clustering".replace(",", " "),
                  fontsize=10, color=TEXT)
     _style(ax, ext); fig.tight_layout(); fig.savefig("fig1_components.png"); plt.close(fig)
 
-    # ---------- рис. 2: сравнение методов
+    # ---------- Fig. 2: comparison of methods
     fig, ax = plt.subplots(figsize=(7.5, 7), dpi=150)
     ax.scatter(ver.real, ver.imag, s=1.2, c=SERIES[0], lw=0, alpha=.5, rasterized=True)
     ax.scatter(uni.real, uni.imag, s=1, c="#8a8a8a", lw=0, alpha=.5, rasterized=True)
@@ -311,13 +311,13 @@ def main():
     if box:
         ax.add_patch(Rectangle((box[0], box[2]), box[1] - box[0], box[3] - box[2],
                                fill=False, ec=SERIES[3], lw=2, ls="--"))
-    h = [plt.Line2D([], [], marker="o", ls="", color="#8a8a8a", label=f"Равномерный Монте-Карло ({N_MC:,})".replace(",", " ")),
-         plt.Line2D([], [], marker="o", ls="", color=SERIES[0], label=f"Вершинный Монте-Карло ({N_MC:,})".replace(",", " ")),
-         plt.Line2D([], [], marker="o", color=SERIES[1], lw=1.8, label=f"CEM-поиск границы ({budget:,} выч.)".replace(",", " "))]
+    h = [plt.Line2D([], [], marker="o", ls="", color="#8a8a8a", label=f"Uniform Monte Carlo ({N_MC:,})".replace(",", " ")),
+         plt.Line2D([], [], marker="o", ls="", color=SERIES[0], label=f"Vertex Monte Carlo ({N_MC:,})".replace(",", " ")),
+         plt.Line2D([], [], marker="o", color=SERIES[1], lw=1.8, label=f"CEM boundary search ({budget:,} eigen-solves)".replace(",", " "))]
     if box:
-        h.append(plt.Line2D([], [], color=SERIES[3], lw=2, ls="--", label="Внешняя оценка Бендиксона–Рона"))
+        h.append(plt.Line2D([], [], color=SERIES[3], lw=2, ls="--", label="Bendixson–Rohn outer bound"))
     ax.legend(handles=h, loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=2, fontsize=8, frameon=False)
-    ax.set_title("Внутренние аппроксимации и внешняя оценка", fontsize=10, color=TEXT)
+    ax.set_title("Inner approximations and outer bound", fontsize=10, color=TEXT)
     _style(ax, ext); fig.tight_layout(); fig.savefig("fig2_methods.png"); plt.close(fig)
 
 
